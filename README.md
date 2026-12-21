@@ -28,3 +28,17 @@ These are patterns in the data; their causes have not been tested.
 - Seasonality is mild: monthly averages are within about 7% of the yearly average.
 - November and May are the quietest months; June and December are slightly the busiest.
 - Adjusted for month length, February is not a weak month.
+
+
+## Forecast test (December 2025 to May 2026)
+![Forecast test](forecast.png)
+
+| Method | MAPE |
+|---|---|
+| Last month repeated | 15.4% |
+| Average of last 6 months | 7.5% |
+| Last year plus growth | 6.1% |
+
+Last year plus growth had the lowest error but mostly forecast too low.
+
+Limitations: this is a single six-month test on provisional data, and the method does not account for events such as shipping route disruptions.
