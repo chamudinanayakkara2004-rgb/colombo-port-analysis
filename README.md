@@ -14,3 +14,10 @@ Python, pandas, matplotlib
 In progress: exploring the data.
 
 ![Monthly throughput](throughput.png)
+
+## Early findings
+- Monthly throughput hit its lowest point in this period in April 2020 (about 447,000 TEUs) and its highest in May 2026 (about 787,000 TEUs).
+- Transshipment makes up most of the volume and drives most of the ups and downs.
+- Domestic volume weakened during 2022 and early 2023.
+
+These are patterns in the data; their causes have not been tested.
