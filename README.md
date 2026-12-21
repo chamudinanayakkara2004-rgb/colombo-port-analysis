@@ -21,3 +21,10 @@ In progress: exploring the data.
 - Domestic volume weakened during 2022 and early 2023.
 
 These are patterns in the data; their causes have not been tested.
+
+## Seasonality (2020-2025)
+![Seasonality](seasonality.png)
+
+- Seasonality is mild: monthly averages are within about 7% of the yearly average.
+- November and May are the quietest months; June and December are slightly the busiest.
+- Adjusted for month length, February is not a weak month.
