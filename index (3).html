@@ -1,0 +1,99 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Port of Colombo Container Dashboard</title>
+<meta name="claude:search" content="Interactive dashboard of monthly container throughput at the Port of Colombo, January 2020 to May 2026. Pick a year to update the cards, line chart, donut, yearly columns, seasonality heatmap and a six-month forecast test. Similar to a Power BI shipping or port performance dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#eaf2f8;--card:#fff;--ink:#0b2545;--mut:#5b6b7f;--line:#d5e0ea;--hdr:#0b2545;--b:#1f77b4;--o:#f28e2b;--g:#9aa5b1;--t:#00a8b4}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0a1628;--card:#12233d;--ink:#e6eef7;--mut:#9fb2c8;--line:#244264;--hdr:#071120;--g:#7a8797}}
+*,*:before,*:after{box-sizing:inherit}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:linear-gradient(90deg,var(--hdr),#1a5a96);color:#fff;padding:20px 16px}
+h1{margin:0;font-size:clamp(20px,4vw,30px)}header p{margin:4px 0 0;color:#bed7f0}
+main{max-width:1180px;margin:0 auto;padding:14px 12px 24px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.pills button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 14px;border-radius:20px;font:inherit;cursor:pointer}
+.pills button.on{background:var(--b);border-color:var(--b);color:#fff}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-bottom:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.card,.p{background:var(--card);border-radius:12px;box-shadow:0 2px 8px #0b254522;padding:14px;min-width:0}
+.card{border-left:6px solid var(--b)}.card:nth-child(2){border-color:var(--t)}.card:nth-child(3){border-color:var(--ink)}.card:nth-child(4){border-color:var(--o)}
+.card small{color:var(--mut);display:block}.card b{font-size:28px}.pos{color:#1b9e4b}.neg{color:#d63a3a}
+.p h2{margin:0 0 8px;font-size:15px}.p h2 span{color:var(--mut);font-weight:400;font-size:12px}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--mut);font-size:11px}.ax{stroke:var(--line)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.hm{display:grid;grid-template-columns:38px repeat(12,1fr);gap:2px;font-size:11px;min-width:520px}.hm div{padding:6px 0;text-align:center;border-radius:3px}.hm .h{color:var(--mut)}
+.sc{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:8px}td,th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}.best{font-weight:700;color:#1b9e4b}
+ul{margin:0;padding-left:18px}li{margin:6px 0}
+#tip{position:fixed;pointer-events:none;background:var(--hdr);color:#fff;padding:5px 9px;border-radius:6px;font-size:12px;display:none;z-index:9}
+footer{color:var(--mut);font-size:12px;margin-top:14px}
+</style></head><body>
+<header><h1>Port of Colombo Container Dashboard</h1><p>What drives container growth? Monthly volumes, January 2020 to May 2026</p></header>
+<main>
+<div class="pills" id="pills"></div>
+<div class="grid" id="cards"></div>
+<div class="grid g2"><div class="p"><h2>Monthly container volume (TEUs) <span>hover for values</span></h2><svg id="line" viewBox="0 0 720 250"></svg></div>
+<div class="p"><h2>Container split by type <span id="dsub"></span></h2><svg id="donut" viewBox="0 0 300 170" style="max-width:420px;margin:auto"></svg><div class="leg" id="dleg"></div></div></div>
+<div class="grid g2"><div class="p"><h2>Volume by type and year <span>click a column to pick a year; 2026 is Jan to May only</span></h2><svg id="cols" viewBox="0 0 720 250"></svg><div class="leg"><span><i style="background:var(--b)"></i>Transshipment</span><span><i style="background:var(--o)"></i>Domestic</span><span><i style="background:var(--g)"></i>Re-stowing</span></div></div>
+<div class="p"><h2>Key insights</h2><ul id="ins"></ul></div></div>
+<div class="p" style="margin-bottom:12px"><h2>Seasonality heatmap <span>darker = busier month within that year (adjusted for month length); hover for TEUs</span></h2><div class="sc"><div class="hm" id="hm"></div></div></div>
+<div class="p"><h2>Forecast test, Dec 2025 to May 2026 <span>methods use data up to Nov 2025 only</span></h2><svg id="fc" viewBox="0 0 720 250" style="max-width:900px"></svg><div class="leg" id="fleg"></div><table id="ft"></table>
+<p style="color:var(--mut);margin:8px 0 0;font-size:12px">MAPE is the average percentage error (lower is better). This is one six-month test on provisional data, and the methods do not account for events such as route disruptions.</p></div>
+<footer>Source: Central Bank of Sri Lanka Monthly Bulletin (data from the Sri Lanka Ports Authority). 2025 and 2026 figures are provisional. Container figures cover the Port of Colombo only; ship arrivals cover four ports. Patterns shown are not proof of cause.</footer>
+</main><div id="tip"></div>
+<script>
+const R=[["2020-01",115482,500558,13349,629389,416],["2020-02",101265,457738,10105,569108,401],["2020-03",94566,501478,9358,605402,386],["2020-04",62357,375241,8969,446567,317],["2020-05",70796,407139,10648,488583,325],["2020-06",73329,452131,14472,539932,327],["2020-07",86709,519116,12716,618541,391],["2020-08",98236,535162,14536,647934,362],["2020-09",103556,527684,13122,644362,396],["2020-10",94685,499886,15510,610081,373],["2020-11",84214,394737,12885,491836,306],["2020-12",104474,442591,15962,563027,337],["2021-01",106405,453994,11490,571889,364],["2021-02",91473,440772,17503,549748,331],["2021-03",117732,496132,14033,627897,375],["2021-04",93441,502929,12561,608931,380],["2021-05",100964,464269,16112,581345,333],["2021-06",107338,505966,22738,636042,346],["2021-07",99623,498070,21424,619117,351],["2021-08",92726,492955,15889,601570,340],["2021-09",85069,472193,16102,573364,323],["2021-10",94491,515959,21578,632028,337],["2021-11",99382,484270,10584,594236,343],["2021-12",110411,522538,20242,653191,357],["2022-01",105304,512401,14492,632197,341],["2022-02",109880,452865,13418,576163,307],["2022-03",101614,522178,17204,640996,363],["2022-04",89421,498482,21562,609465,330],["2022-05",80951,424310,13286,518547,329],["2022-06",80386,483070,13626,577082,315],["2022-07",73760,460736,19394,553890,327],["2022-08",83952,475420,12402,571774,334],["2022-09",70639,461975,21816,554430,313],["2022-10",77058,447911,19520,544489,360],["2022-11",79865,429649,17189,526703,359],["2022-12",77400,466688,12360,556448,395],["2023-01",77919,448276,13690,539885,395],["2023-02",66236,409175,11122,486533,351],["2023-03",83181,488554,21600,593335,403],["2023-04",70097,486400,12407,568904,380],["2023-05",77657,533158,17726,628541,419],["2023-06",78551,548292,13820,640663,414],["2023-07",89123,520579,15449,625151,420],["2023-08",89371,518678,18266,626315,422],["2023-09",82432,463860,11174,557466,422],["2023-10",87186,426825,15522,529533,390],["2023-11",92692,395046,24089,511827,382],["2023-12",95561,515404,30794,641759,411],["2024-01",90859,562527,37764,691150,400],["2024-02",92097,528348,25962,646407,372],["2024-03",96518,549182,25531,671231,393],["2024-04",81036,525936,19957,626929,357],["2024-05",84204,511794,23905,619903,373],["2024-06",96204,516742,21908,634854,352],["2024-07",103801,489286,22640,615727,370],["2024-08",110115,510045,14394,634554,370],["2024-09",100864,517096,30687,648647,382],["2024-10",106395,536611,29045,672051,407],["2024-11",92955,523362,28117,644434,358],["2024-12",114207,544266,27709,686182,428],["2025-01",109786,525768,22174,657728,413],["2025-02",103154,479942,23688,606784,372],["2025-03",116001,531052,24563,671616,421],["2025-04",96976,495456,31287,623719,402],["2025-05",91648,573366,38290,703304,398],["2025-06",111006,575695,22201,708902,450],["2025-07",116138,579293,26230,721661,425],["2025-08",113615,592413,35096,741124,457],["2025-09",113551,584863,43702,742116,457],["2025-10",123962,578930,41900,744792,459],["2025-11",105390,481306,38664,625360,415],["2025-12",128319,589134,36651,754104,455],["2026-01",114132,604173,36425,754730,423],["2026-02",107597,502560,25927,636084,389],["2026-03",115482,607731,39881,763094,459],["2026-04",116581,607240,37275,761096,431],["2026-05",119319,638771,29171,787261,467]];
+const D=R.map(r=>({y:+r[0].slice(0,4),m:+r[0].slice(5),dom:r[1],tr:r[2],re:r[3],tot:r[4],sh:r[5]}));
+const Y=[...new Set(D.map(d=>d.y))],MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+let sel=0;const $=i=>document.getElementById(i),S=(a,k)=>a.reduce((s,d)=>s+d[k],0);
+const fm=n=>n>=1e6?(n/1e6).toFixed(2)+"M":Math.round(n/1e3)+"K",pc=x=>(x*100).toFixed(1)+"%",nf=n=>n.toLocaleString("en-US");
+const tip=$("tip");function show(e,h){tip.innerHTML=h;tip.style.display="block";tip.style.left=Math.min(e.clientX+12,innerWidth-190)+"px";tip.style.top=e.clientY+12+"px"}function hide(){tip.style.display="none"}
+const N=(t,a,c)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const k in a)e.setAttribute(k,a[k]);if(c!=null)e.textContent=c;return e};
+function chart(el,n,series,lo,hi,ticks,xl,hover){el.innerHTML="";const L=44,T=10,W=720-L-10,H=250-T-26,x=i=>L+W*i/(n-1),y=v=>T+H*(1-(v-lo)/(hi-lo));
+ticks.forEach(v=>{el.append(N("line",{x1:L,x2:L+W,y1:y(v),y2:y(v),class:"ax"}),N("text",{x:L-6,y:y(v)+4,"text-anchor":"end"},fm(v)))});
+xl.forEach(([i,t])=>el.append(N("text",{x:x(i),y:246,"text-anchor":i==n-1?"end":"middle"},t)));
+series.forEach(s=>{const p=s.v.map((v,i)=>v==null?null:[x(i+(s.o||0)),y(v)]).filter(Boolean);el.append(N("polyline",{points:p.map(q=>q.join(",")).join(" "),fill:"none",stroke:s.c,"stroke-width":s.w||2,"stroke-dasharray":s.d||"","stroke-linejoin":"round",opacity:s.op||1}))});
+const dot=N("circle",{r:5,fill:"#00a8b4",display:"none"}),r=N("rect",{x:L,y:T,width:W,height:H,fill:"transparent"});el.append(dot,r);
+r.onpointermove=e=>{const b=el.getBoundingClientRect(),px=(e.clientX-b.left)*720/b.width,i=Math.max(0,Math.min(n-1,Math.round((px-L)/W*(n-1))));const h=hover(i);dot.setAttribute("cx",x(i));dot.setAttribute("cy",y(h[1]));dot.setAttribute("display","");show(e,h[0])};r.onpointerleave=()=>{dot.setAttribute("display","none");hide()}}
+function render(){
+document.querySelectorAll("#pills button").forEach(b=>b.classList.toggle("on",+b.dataset.y===sel));
+const rows=sel?D.filter(d=>d.y==sel):D,ref=sel||Y[Y.length-1],cur=D.filter(d=>d.y==ref),ms=cur.map(d=>d.m),pv=D.filter(d=>d.y==ref-1&&ms.includes(d.m)),g=pv.length?S(cur,"tot")/S(pv,"tot")-1:null;
+const part=cur.length<12?` (${MN[0]} to ${MN[cur.length-1]})`:"";
+$("cards").innerHTML=`<div class="card"><small>Total containers (TEUs)</small><b>${fm(S(rows,"tot"))}</b><small>${sel||"2020 to 2026"}</small></div>
+<div class="card"><small>Growth vs same period last year</small><b class="${g==null?"":g>=0?"pos":"neg"}">${g==null?"n/a":(g>=0?"▲ ":"▼ ")+pc(Math.abs(g))}</b><small>${g==null?"no earlier year to compare":ref+" vs "+(ref-1)+part}</small></div>
+<div class="card"><small>Transshipment share of volume</small><b>${pc(S(rows,"tr")/S(rows,"tot"))}</b><small>containers moved from ship to ship</small></div>
+<div class="card"><small>Ship arrivals (all four ports)</small><b>${nf(S(rows,"sh"))}</b><small>${sel||"2020 to 2026"}</small></div>`;
+// line
+const vals=D.map(d=>d.tot),ids=D.map((d,i)=>d.y==sel?i:-1).filter(i=>i>=0);
+const ser=[{v:vals,c:"#1f77b4",w:sel?1.6:2.2,op:sel?.45:1}];if(sel)ser.push({v:vals.map((v,i)=>d1(i)?v:null),c:"#00a8b4",w:3.4});function d1(i){return D[i].y==sel}
+chart($("line"),D.length,ser,400e3,800e3,[400e3,500e3,600e3,700e3,800e3],D.map((d,i)=>d.m==1?[i,d.y]:null).filter(Boolean),i=>[`${MN[D[i].m-1]} ${D[i].y}<br><b>${nf(D[i].tot)} TEU</b>`,D[i].tot]);
+// donut
+const tp=[["Transshipment","tr","#1f77b4"],["Domestic","dom","#f28e2b"],["Re-stowing","re","#9aa5b1"]],T0=S(rows,"tot"),dn=$("donut");dn.innerHTML="";let off=0;const C=2*Math.PI*55;
+tp.forEach(([n,k,c])=>{const fr=S(rows,k)/(S(rows,"tr")+S(rows,"dom")+S(rows,"re"));dn.append(N("circle",{cx:150,cy:85,r:55,fill:"none",stroke:c,"stroke-width":26,"stroke-dasharray":`${fr*C} ${C}`,"stroke-dashoffset":-off*C,transform:"rotate(-90 150 85)"}));off+=fr});
+dn.append(N("text",{x:150,y:82,"text-anchor":"middle",style:"font-size:20px;font-weight:700;fill:var(--ink)"},fm(T0)),N("text",{x:150,y:100,"text-anchor":"middle"},"TEUs"));
+$("dsub").textContent=sel||"all years";const tt=S(rows,"tr")+S(rows,"dom")+S(rows,"re");
+$("dleg").innerHTML=tp.map(([n,k,c])=>`<span><i style="background:${c}"></i>${n} ${pc(S(rows,k)/tt)}</span>`).join("");
+// columns
+const cl=$("cols");cl.innerHTML="";[0,3e6,6e6,9e6].forEach(v=>{const yy=10+194*(1-v/9e6);cl.append(N("line",{x1:44,x2:710,y1:yy,y2:yy,class:"ax"}),N("text",{x:38,y:yy+4,"text-anchor":"end"},fm(v)))});
+Y.forEach((yr,i)=>{const a=D.filter(d=>d.y==yr),bw=56,bx=60+i*92;let yb=204;const on=!sel||sel==yr;
+[["tr","#1f77b4"],["dom","#f28e2b"],["re","#9aa5b1"]].forEach(([k,c])=>{const h=194*S(a,k)/9e6;yb-=h;cl.append(N("rect",{x:bx,y:yb,width:bw,height:h,fill:c,opacity:on?1:.3}))});
+cl.append(N("text",{x:bx+bw/2,y:222,"text-anchor":"middle",style:sel==yr?"font-weight:700;fill:var(--ink)":""},yr+(a.length<12?"*":"")),N("text",{x:bx+bw/2,y:yb-4,"text-anchor":"middle"},fm(S(a,"tot"))));
+const hit=N("rect",{x:bx-12,y:10,width:bw+24,height:216,fill:"transparent",style:"cursor:pointer"});hit.onclick=()=>{sel=sel==yr?0:yr;render()};hit.onpointermove=e=>show(e,`${yr}: <b>${nf(S(a,"tot"))} TEU</b>`);hit.onpointerleave=hide;cl.append(hit)});
+// heatmap
+let h='<div></div>'+MN.map(m=>`<div class="h">${m}</div>`).join("");
+Y.forEach(yr=>{const a=D.filter(d=>d.y==yr).map(d=>({...d,dv:d.tot/new Date(d.y,d.m,0).getDate()})),lo=Math.min(...a.map(d=>d.dv)),hi=Math.max(...a.map(d=>d.dv));h+=`<div class="h" style="${sel==yr?"font-weight:700;color:var(--ink)":""}">${yr}</div>`;
+for(let m=1;m<=12;m++){const d=a.find(q=>q.m==m);if(!d){h+="<div></div>";continue}const t=(d.dv-lo)/(hi-lo||1);h+=`<div data-v="${MN[m-1]} ${yr}: ${nf(d.tot)} TEU" style="background:rgba(31,119,180,${.1+.9*t});color:${t>.5?"#fff":"inherit"}">${Math.round(d.tot/1e3)}</div>`}});
+$("hm").innerHTML=h;document.querySelectorAll("#hm [data-v]").forEach(c=>{c.onpointermove=e=>show(e,c.dataset.v);c.onpointerleave=hide});
+}
+// static parts
+$("pills").innerHTML=[0,...Y].map(y=>`<button data-y="${y}">${y||"All years"}</button>`).join("");
+$("pills").onclick=e=>{if(e.target.dataset.y!=null){sel=+e.target.dataset.y;render()}};
+const t=D.map(d=>d.tot),tr=t.slice(0,-6),te=t.slice(-6),gr=tr.slice(-12).reduce((a,b)=>a+b)/tr.slice(-24,-12).reduce((a,b)=>a+b);
+const M={"Last month repeated":te.map(()=>tr[tr.length-1]),"Average of last 6 months":te.map(()=>tr.slice(-6).reduce((a,b)=>a+b)/6),"Last year plus growth":tr.slice(-12,-6).map(v=>v*gr)};
+const mp=k=>M[k].reduce((s,v,i)=>s+Math.abs(v-te[i])/te[i],0)/6*100,cols={"Last month repeated":"#d63a3a","Average of last 6 months":"#f28e2b","Last year plus growth":"#00a8b4"};
+const best=Object.keys(M).reduce((a,b)=>mp(a)<mp(b)?a:b),st=t.length-17,act=t.slice(st);
+chart($("fc"),17,[{v:act,c:"var(--ink)",w:2.4},...Object.keys(M).map(k=>({v:M[k],o:11,c:cols[k],d:"5 4",w:2}))],500e3,800e3,[500e3,600e3,700e3,800e3],[[0,"Jan 25"],[6,"Jul 25"],[11,"Dec 25"],[16,"May 26"]],i=>[`${MN[D[st+i].m-1]} ${D[st+i].y}<br>Actual <b>${nf(act[i])}</b>`+(i>=11?Object.keys(M).map(k=>`<br>${k}: ${nf(Math.round(M[k][i-11]))}`).join(""):""),act[i]]);
+$("fleg").innerHTML=`<span><i style="background:var(--ink)"></i>Actual</span>`+Object.keys(M).map(k=>`<span><i style="background:${cols[k]}"></i>${k}</span>`).join("");
+$("ft").innerHTML="<tr><th>Method</th><th>MAPE</th></tr>"+Object.keys(M).map(k=>`<tr class="${k==best?"best":""}"><td>${k}${k==best?" (lowest error)":""}</td><td>${mp(k).toFixed(1)}%</td></tr>`).join("");
+$("ins").innerHTML=`<li><b>Growth:</b> January to May 2026 was about 13.5% above the same months of 2025.</li><li><b>Dependence:</b> roughly 80% of containers are transshipment, so the port’s volume follows global shipping routes.</li><li><b>Seasonality is mild:</b> every month sits within about 7% of its yearly average. February only looks weak because it is shorter.</li><li><b>Forecast:</b> the best simple method (${best.toLowerCase()}) had a ${mp(best).toFixed(1)}% average error, and it tended to underestimate during fast growth.</li><li><b>Caution:</b> dips and jumps line up with COVID (2020), the 2022 crisis and Red Sea disruptions, but that is not proof of cause.</li>`;
+render();
+</script></body></html>
